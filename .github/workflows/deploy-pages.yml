@@ -1,0 +1,71 @@
+name: Deploy GitHub Pages
+
+# Baut die Seite aus ZWEI Teilen:
+#   /           -> alle bisherigen Dateien im Repo-Root (Drill.html, Logo, ...) unverändert
+#   /beta/      -> die neue Vite-App aus app/
+#
+# Läuft erst, wenn die Repo-Variable PAGES_VIA_ACTIONS = true gesetzt ist UND
+# unter Settings -> Pages die Quelle auf "GitHub Actions" steht. Bis dahin bleibt
+# die bisherige Auslieferung (Deploy from branch) unangetastet.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: vars.PAGES_VIA_ACTIONS == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Beta bauen
+        working-directory: app
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Seite zusammensetzen
+        run: |
+          mkdir _site
+          # Bisherige Live-Dateien 1:1 übernehmen (alles im Root außer Entwicklungs-Ordnern)
+          rsync -a --exclude='.git*' --exclude='/app' --exclude='/scripts' --exclude='/docs' --exclude='/_site' ./ _site/
+          cp -r app/dist _site/beta
+          test -f _site/Drill.html
+          test -f _site/beta/index.html
+          ls -la _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
