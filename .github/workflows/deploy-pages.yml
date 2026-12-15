@@ -43,7 +43,7 @@ jobs:
         run: |
           mkdir _site
           # Bisherige Live-Dateien 1:1 übernehmen (alles im Root außer Entwicklungs-Ordnern)
-          rsync -a --exclude='.git*' --exclude='/app' --exclude='/scripts' --exclude='/docs' --exclude='/_site' ./ _site/
+          rsync -a --exclude='.git*' --exclude='/app' --exclude='/scripts' --exclude='/docs' --exclude='/_site' --exclude='/rules-tests' --exclude='node_modules' --exclude='/firebase.json' --exclude='/firestore.rules' ./ _site/
           cp -r app/dist _site/beta
           test -f _site/Drill.html
           test -f _site/beta/index.html
