@@ -1,1 +1,0 @@
-:root{--bg:#0f1115;--text:#e8e8ea;--muted:#9a9aa3;--red:#e5484d}*{box-sizing:border-box}html,body{background:var(--bg);color:var(--text);margin:0;font-family:DM Sans,system-ui,sans-serif}body{padding-bottom:env(safe-area-inset-bottom);overflow-y:scroll}.beta{max-width:40rem;margin:3rem auto;padding:0 1rem}.muted{color:var(--muted)}.warn{color:var(--red);font-weight:600}
