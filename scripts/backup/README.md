@@ -22,6 +22,14 @@ Was drin ist:
 
 Falls die Collection-Group-Abfrage mit `permission-denied` scheitert, sag Bescheid. Dann bauen wir einen Fallback über die bekannten Kürzel.
 
+## 1b. Alternative ohne Browser (REST)
+
+```bash
+node scripts/backup/firestore-export-rest.mjs ~/assistr-backups
+```
+
+Liest dieselben Daten über die Firestore-REST-API und schreibt dasselbe JSON-Format (ohne localStorage). Funktioniert nur, solange die Security Rules Lesen ohne Login erlauben. Danach `FIREBASE_ID_TOKEN` setzen.
+
 ## 2. Medien sichern (optional, empfohlen)
 
 Mit Node 18+:
