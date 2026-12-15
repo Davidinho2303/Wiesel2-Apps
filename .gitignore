@@ -5,3 +5,4 @@ backups/
 dist/
 .env.local
 .env.*.local
+*-debug.log

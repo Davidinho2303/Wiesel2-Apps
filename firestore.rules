@@ -1,0 +1,82 @@
+rules_version = '2';
+
+// assistr – Firestore Security Rules, Stufe 1 (Übergang bis Google Login)
+//
+// Ziel: die offensichtlichste Lücke schließen, OHNE die Live-App (Drill.html) zu brechen.
+//
+//  1. Kein Auflisten/Abfragen mehr (list). Drill.html liest ausschließlich einzelne
+//     Dokumente per getDoc/onSnapshot(doc) und nutzt nie Queries. Damit lässt sich
+//     die Datenbank nicht mehr komplett absaugen (z. B. per collectionGroup 'data').
+//  2. Kein Löschen von Dokumenten. Drill.html löscht nie Dokumente, nur Einträge in Arrays.
+//  3. Schutz vor dem bekannten Datenverlust-Bug: ein Array mit mindestens 3 Einträgen
+//     darf nicht auf einen Schlag geleert werden (z. B. alle Pläne nach dem Login-Race).
+//  4. Nur die bekannten Pfade sind erreichbar, alles andere ist gesperrt.
+//
+// BEWUSST NOCH NICHT: Lesen/Schreiben an Login binden. Drill.html startet
+// Firestore-Zugriffe teilweise, bevor die anonyme Anmeldung fertig ist, und ein
+// Kürzel ist kein Identitätsnachweis. Echte Zugriffskontrolle (nur eigene Daten,
+// nur Team-Mitglieder) kommt mit Google Login (Stufe 2).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Ein Array-Feld darf nicht von >= 3 Einträgen auf 0 schrumpfen.
+    function keepsArray(field) {
+      let before = resource == null ? [] : resource.data.get(field, []);
+      let after = request.resource.data.get(field, []);
+      return !(before is list && before.size() >= 3 && (!(after is list) || after.size() == 0));
+    }
+
+    function safeWrite(field) {
+      return keepsArray(field);
+    }
+
+    // Kürzel, Team-IDs, Join-Codes: wie im Client erzeugt
+    function validId(id) {
+      return id.matches('^[A-Za-z0-9_-]{1,64}$');
+    }
+
+    // ---- public/{drills|plans|templates}
+    match /public/{docId} {
+      allow get: if docId in ['drills', 'plans', 'templates'];
+      allow create, update: if docId == 'drills' && safeWrite('drills')
+                            || docId == 'plans' && safeWrite('plans')
+                            || docId == 'templates' && safeWrite('templates');
+    }
+
+    // ---- joinCodes/{code}
+    match /joinCodes/{code} {
+      allow get: if validId(code);
+      allow create, update: if validId(code);
+    }
+
+    // ---- teams/{teamId}/data/{docId}
+    match /teams/{teamId}/data/{docId} {
+      allow get: if validId(teamId)
+                 && docId in ['drills', 'sharedPlans', 'sharedTemplates', 'seasons', 'meta', 'profile'];
+      allow create, update: if validId(teamId) && (
+           docId == 'drills' && safeWrite('drills')
+        || docId == 'sharedPlans' && safeWrite('plans')
+        || docId == 'sharedTemplates' && safeWrite('templates')
+        || docId == 'seasons' && safeWrite('phases')
+        || docId == 'meta'
+        || docId == 'profile'
+      );
+    }
+
+    // ---- users/{kuerzel}/data/{docId}
+    match /users/{kuerzel}/data/{docId} {
+      allow get: if validId(kuerzel)
+                 && docId in ['profile', 'drills', 'plans', 'planTemplates', 'seasons'];
+      allow create, update: if validId(kuerzel) && (
+           docId == 'plans' && safeWrite('plans')
+        || docId == 'drills' && safeWrite('drills')
+        || docId == 'planTemplates' && safeWrite('templates')
+        || docId == 'seasons' && safeWrite('phases')
+        || docId == 'profile'
+      );
+    }
+
+    // Alles andere (inkl. jeder list-Abfrage und jedes delete) ist verboten.
+  }
+}
