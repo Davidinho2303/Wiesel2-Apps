@@ -2,3 +2,6 @@ node_modules/
 # Backups enthalten Nutzerdaten und gehören nie ins (öffentliche) Repo
 assistr-backup-*
 backups/
+dist/
+.env.local
+.env.*.local

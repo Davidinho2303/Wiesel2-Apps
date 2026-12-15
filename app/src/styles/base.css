@@ -1,0 +1,8 @@
+:root { --bg: #0f1115; --text: #e8e8ea; --muted: #9a9aa3; --red: #e5484d; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: 'DM Sans', system-ui, sans-serif; }
+/* iOS: Momentum-Scrolling und Home-Indicator */
+body { overflow-y: scroll; padding-bottom: env(safe-area-inset-bottom); }
+.beta { max-width: 40rem; margin: 3rem auto; padding: 0 1rem; }
+.muted { color: var(--muted); }
+.warn { color: var(--red); font-weight: 600; }
